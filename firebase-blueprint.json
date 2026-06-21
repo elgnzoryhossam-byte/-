@@ -1,0 +1,71 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Registered users in the warehouse proposals system",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "email": { "type": "string" },
+        "name": { "type": "string" },
+        "password": { "type": "string" },
+        "role": { "type": "string", "enum": ["USER", "ADMIN", "OWNER"] },
+        "department": { "type": "string" },
+        "isApproved": { "type": "boolean" }
+      },
+      "required": ["id", "email", "name", "role", "isApproved"]
+    },
+    "Proposal": {
+      "title": "Proposal",
+      "description": "Warehouse improvement proposals submitted by users",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "proposalName": { "type": "string" },
+        "proposerName": { "type": "string" },
+        "sapNumber": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "department": { "type": "string" },
+        "requirements": { "type": "string" },
+        "explanation": { "type": "string" },
+        "benefit": { "type": "string" },
+        "location": { "type": "string" },
+        "month": { "type": "string" },
+        "jobTitle": { "type": "string" },
+        "managerFeedback": { "type": "string" },
+        "ticketNumber": { "type": "string" },
+        "submittedAt": { "type": "string" },
+        "attachment": { "type": "string" },
+        "attachmentName": { "type": "string" },
+        "attachmentType": { "type": "string" }
+      },
+      "required": [
+        "id",
+        "proposalName",
+        "proposerName",
+        "sapNumber",
+        "phoneNumber",
+        "department",
+        "requirements",
+        "explanation",
+        "benefit",
+        "location",
+        "month",
+        "jobTitle",
+        "managerFeedback",
+        "ticketNumber",
+        "submittedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Registered users and their roles"
+    },
+    "/proposals/{proposalId}": {
+      "schema": { "$ref": "#/entities/Proposal" },
+      "description": "Submitted proposals"
+    }
+  }
+}

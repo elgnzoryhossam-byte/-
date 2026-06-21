@@ -1,0 +1,103 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default Deny Hook
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isValidId(id) { 
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); 
+    }
+    
+    function incoming() { 
+      return request.resource.data; 
+    }
+    
+    function existing() { 
+      return resource.data; 
+    }
+
+    // --- Users Collection ---
+    match /users/{userId} {
+      allow read: if true; // Allowed because of the client-side simulated login mechanism
+
+      allow create: if isValidId(userId) 
+        && hasValidUserKeys(incoming()) 
+        && isValidUser(incoming());
+
+      allow update: if isValidId(userId) 
+        && hasValidUserKeys(incoming())
+        && isValidUser(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['isApproved', 'role', 'department', 'password', 'email', 'name']);
+
+      allow delete: if isValidId(userId);
+    }
+
+    function hasValidUserKeys(data) {
+      return data.keys().hasAll(['id', 'email', 'name', 'password', 'role', 'isApproved']) 
+        && (data.keys().size() == 6 || (data.keys().size() == 7 && data.keys().hasAll(['department'])));
+    }
+
+    function isValidUser(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.email is string && data.email.size() <= 128
+        && data.name is string && data.name.size() <= 128
+        && data.password is string && data.password.size() <= 128
+        && data.role is string && (data.role == 'USER' || data.role == 'ADMIN' || data.role == 'OWNER')
+        && data.isApproved is bool
+        && (!('department' in data) || (data.department is string && data.department.size() <= 128));
+    }
+
+    // --- Proposals Collection ---
+    match /proposals/{proposalId} {
+      allow read: if true; // Needed for display in dashboard with frontend filtering
+
+      allow create: if isValidId(proposalId) 
+        && hasValidProposalKeys(incoming()) 
+        && isValidProposal(incoming());
+
+      allow update: if isValidId(proposalId) 
+        && hasValidProposalKeys(incoming()) 
+        && isValidProposal(incoming())
+        // Restricting normal edits when the proposal is accepted/rejected, 
+        // allowing only status transitions to protect submitted values:
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['managerFeedback'])
+        );
+
+      allow delete: if isValidId(proposalId);
+    }
+
+    function hasValidProposalKeys(data) {
+      return data.keys().hasAll([
+        'id', 'proposalName', 'proposerName', 'sapNumber', 'phoneNumber',
+        'department', 'requirements', 'explanation', 'benefit', 'location',
+        'month', 'jobTitle', 'managerFeedback', 'ticketNumber', 'submittedAt'
+      ]) && data.keys().size() >= 15 && data.keys().size() <= 18;
+    }
+
+    function isValidProposal(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.proposalName is string && data.proposalName.size() <= 500
+        && data.proposerName is string && data.proposerName.size() <= 128
+        && data.sapNumber is string && data.sapNumber.size() <= 128
+        && data.phoneNumber is string && data.phoneNumber.size() <= 128
+        && data.department is string && data.department.size() <= 128
+        && data.requirements is string && data.requirements.size() <= 10000
+        && data.explanation is string && data.explanation.size() <= 10000
+        && data.benefit is string && data.benefit.size() <= 10000
+        && data.location is string && data.location.size() <= 256
+        && data.month is string && data.month.size() <= 128
+        && data.jobTitle is string && data.jobTitle.size() <= 128
+        && data.managerFeedback is string && (data.managerFeedback == 'قيد الانتظار' || data.managerFeedback == 'مقبول' || data.managerFeedback == 'مرفوض')
+        && data.ticketNumber is string && data.ticketNumber.size() <= 128
+        && data.submittedAt is string && data.submittedAt.size() <= 128
+        && (!('attachment' in data) || (data.attachment is string && data.attachment.size() <= 15000000))
+        && (!('attachmentName' in data) || (data.attachmentName is string && data.attachmentName.size() <= 500))
+        && (!('attachmentType' in data) || (data.attachmentType is string && data.attachmentType.size() <= 128));
+    }
+  }
+}
